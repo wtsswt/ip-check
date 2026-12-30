@@ -98,7 +98,8 @@ h3{font-size:.875rem;font-weight:600;letter-spacing:.04em}
 .outlet .place.empty{font-size:.88rem;color:var(--ink-2);font-weight:500;letter-spacing:0}
 .outlet .retry,.outlet a{min-width:44px;min-height:44px;color:var(--accent-ink);font-size:.8rem}
 .outlet a{display:inline-flex;align-items:center;text-underline-offset:.2rem}
-.outlet [hidden]{display:none}
+.outlet .supplement{color:var(--accent-ink);font-size:.8rem;text-decoration:underline;text-underline-offset:.2rem}
+.outlet .rescue[hidden],.outlet button[hidden]{display:none}
 #routes{border-color:var(--ink)}
 #routes .region>.row{color:var(--accent-ink)}
 #routes .region{display:flex;flex-direction:column}
@@ -219,10 +220,10 @@ details p{max-width:54rem;margin:.5rem 0}
 <details>
   <summary>检测原理与隐私</summary>
   <p>浏览器分别请求 IPv4 和 IPv6 接口，显示对方看到的公网地址。归属地为数据库估算，运营商可能显示为出口所属机构。未查到地址也可能是接口超时或被拦截。</p>
-  <p>国内和国际按查询服务分组，不代表出口一定在当地。不同数据库可能对同一个 IP 标出不同地区。仅比较相同协议的出口 IP，差异可能来自代理、运营商或负载均衡，无法据此判断所有网站的路由。</p>
+  <p>“国内”和“国际”指查询服务的分组，不代表出口一定在当地。不同数据库可能对同一个 IP 标出不同地区。仅比较相同协议的出口 IP，差异可能来自代理、运营商或负载均衡，无法据此判断所有网站的路由。</p>
   <p>响应时间从请求网站图标到收到响应头为止，包含浏览器调度、建连等耗时。红色端点表示测得的响应时间，越靠左越快。最右端代表 1 秒或更久。这里使用 HTTPS 请求，与终端的 ICMP Ping 测量方式不同。跨域响应可能是错误页，收到响应不代表可以正常使用网站。</p>
-  <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。「隐藏 IP」只遮住数字并禁用复制，两个出口的眼睛按钮分别隐藏该组的完整结果。本页只在浏览器中保存隐藏偏好，不保存检测结果。</p>
-  <p>地址服务包括 IP9、IP.cn、Cloudflare、IPinfo.io、IP.SB，备用服务包括 UApi、IPIP 和 ipify。接口异常时可在新标签页直接查看原始结果。网站探测对象见上方列表。</p>
+  <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。「隐藏 IP」只遮住数字并禁用复制，两个出口的眼睛按钮分别隐藏该组的完整结果。只有点击补查按钮时，才会将相应 IP 发给 IP.SB 查询地区。本页只在浏览器中保存隐藏偏好，不保存检测结果。</p>
+  <p>地址服务包括 UApi、搜狐、太平洋网络、Cloudflare、IPinfo.io、IP.SB 和 ipify。搜狐及太平洋网络的脚本仅在独立沙箱内运行。接口异常时可在新标签页直接查看原始结果。网站探测对象见上方列表。</p>
 </details>
 <div id="notice" role="status"></div>
 </main>
@@ -232,34 +233,22 @@ const $=s=>document.querySelector(s);
 const groups=['国内','国际'];
 const networks=[{name:'IPv4',family:4},{name:'IPv6',family:6}];
 const routes=[
-  {group:0,providers:['IP9','UApi']},
-  {group:0,providers:['IP.cn','IPIP','IPIP 文本']},
-  {group:1,providers:['Cloudflare','Cloudflare Trace']},
+  {group:0,providers:location.protocol==='file:'?['搜狐']:['UApi','搜狐']},
+  {group:0,providers:['太平洋网络']},
+  {group:1,providers:['Cloudflare Trace']},
   {group:1,providers:['IPinfo.io','IP.SB','ipify']}
 ];
 for(const route of routes) route.name=route.providers[0];
 const providers={
-  'IP9':['https://ip9.com.cn/get',s=>JSON.parse(s).data],
+  '搜狐':['https://pv.sohu.com/cityjson?ie=utf-8',d=>({ip:d.cip,location:d.cname}),'utf-8'],
+  '太平洋网络':['https://whois.pconline.com.cn/ipJson.jsp?callback=ipResult',d=>{
+    const place=[...new Set([d.pro,d.city,d.region].map(clean).filter(Boolean))].join(' · ');
+    const extra=clean(d.addr).split(/\s+/).slice(1).join(' ');
+    return {ip:d.ip,location:place||d.addr,isp:place?extra:''};
+  },'gbk'],
   'UApi':['https://uapis.cn/api/v1/network/myip',s=>{
     const d=JSON.parse(s);
     return {...d,location:d.region,isp:d.llc||d.isp};
-  }],
-  'IP.cn':['https://ip.cn/api/index?ip=&type=0',s=>{
-    const d=JSON.parse(s);
-    return {...d,location:d.address||d.addr};
-  }],
-  'IPIP':['https://myip.ipip.net/json',s=>{
-    const d=JSON.parse(s).data;
-    const parts=Array.isArray(d.location)?d.location:[];
-    return {ip:d.ip,location:parts.slice(0,4),isp:parts[4]};
-  }],
-  'IPIP 文本':['https://myip4.ipip.net/',s=>({
-    ip:s.match(/当前\s*IP[：:]\s*([\d.]+)/i)?.[1],
-    location:s.match(/来自于?[：:]\s*(.+)/)?.[1]
-  })],
-  'Cloudflare':['https://speed.cloudflare.com/meta',s=>{
-    const d=JSON.parse(s);
-    return {...d,ip:d.clientIp||d.ip,isp:d.asOrganization};
   }],
   'Cloudflare Trace':['https://www.cloudflare.com/cdn-cgi/trace',s=>({
     ip:s.match(/^ip=(\S+)/m)?.[1],country_code:s.match(/^loc=([A-Z]{2})/m)?.[1]
@@ -305,6 +294,12 @@ function build(){
       row.className='outlet';
       row.innerHTML='<div><p class="place"></p><p class="carrier"></p><p class="source"><span></span><b></b></p></div>'+
         copyButton(r.name)+'<div class="rescue" hidden><button class="retry">重试</button><a rel="noopener noreferrer" target="_blank">原始结果 ↗</a></div>';
+      const supplement=document.createElement('button');
+      supplement.className='supplement';
+      supplement.hidden=true;
+      supplement.onclick=()=>supplementLocation(r);
+      row.firstElementChild.append(supplement);
+      r.supplement=supplement;
       row.querySelector('a').href=providers[r.name][0];
       row.querySelector('.retry').onclick=()=>run([r]);
       outlets.append(row);
@@ -324,7 +319,7 @@ function build(){
     probes.append(axis);
   });
   for(const n of [...networks,...routes]){
-    n.box.querySelector('button').onclick=async()=>{
+    n.box.querySelector('button.icon').onclick=async()=>{
       if(!n.ip || hidden(n)) return;
       try{await navigator.clipboard.writeText(n.ip);notify('已复制 '+(n.source||n.name)+' 地址')}
       catch{notify('未能访问剪贴板，请手动选择地址复制')}
@@ -360,7 +355,7 @@ function render(){
   });
   for(const n of [...networks,...routes]){
     const masked=hidden(n);
-    const copy=n.box.querySelector('button');
+    const copy=n.box.querySelector('button.icon');
     copy.disabled=masked||!n.ip;
     const geo=locationFor(n);
     const [place,org]=geo.info||[];
@@ -375,11 +370,14 @@ function render(){
       n.box.querySelector('.carrier').textContent=privateGroup?'':org||'';
       const source=n.source||n.name;
       n.box.querySelector('span').textContent=privateGroup?'':source+
-        (failed?' 等接口未返回有效结果':geo!==n?' · 归属地参考 '+geo.source:'');
+        (failed?' 查询失败':geo!==n?' · 归属地参考 '+geo.source:'');
       n.box.querySelector('b').textContent=masked?'':n.ip||'';
       copy.hidden=failed||masked||!n.ip;
       copy.setAttribute('aria-label','复制 '+source+' 的 IP');
       n.box.querySelector('.rescue').hidden=!failed;
+      n.supplement.hidden=masked||!n.ip||!!place;
+      n.supplement.disabled=n.checking;
+      n.supplement.textContent=n.checking?'查询中…':'将此 IP 发给 IP.SB 补查地区';
     }else{
       const value=n.box.querySelector('.address');
       value.textContent=masked?'••••••••':n.ip||(n.done?'未检测到地址':'查询中…');
@@ -391,7 +389,8 @@ function render(){
   const ips=groups.map((_,g)=>routes.filter(r=>r.group===g&&r.ip).map(r=>r.ip));
   const pairs=ips[0].flatMap(a=>ips[1].filter(b=>a.includes(':')===b.includes(':')).map(b=>a===b));
   $('#compare').textContent=masks[1]||masks[2]?'部分信息已隐藏':routes.some(r=>!r.done)?'正在查询各站所见的 IP':
-    !pairs.length?'可比较的地址不足':pairs.every(Boolean)?'已测同协议出口一致':'检测到不同出口';
+    !pairs.length?'可比较的地址不足':!pairs.every(Boolean)?'检测到不同出口 IP':
+    new Set(ips.flat()).size===1?'同一 IP，地区由各家估算':'同协议出口 IP 一致';
 }
 function address(raw,family){
   const ip=String(raw??'').trim();
@@ -427,7 +426,7 @@ async function request(url,signal,probe=false){
   const ctl=new AbortController();
   const cancel=()=>ctl.abort();
   signal.addEventListener('abort',cancel,{once:true});
-  const timer=setTimeout(cancel,probe?6000:3500);
+  const timer=setTimeout(cancel,probe?6000:5500);
   try{
     const response=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
       signal:ctl.signal,mode:probe?'no-cors':'cors'});
@@ -443,6 +442,23 @@ async function request(url,signal,probe=false){
     signal.removeEventListener('abort',cancel);
   }
 }
+async function supplementLocation(r){
+  if(r.checking||!r.ip||hidden(r))return;
+  const {signal}=r.controller;
+  const ip=r.ip;
+  r.checking=true;
+  render();
+  try{
+    const data=JSON.parse(await request('https://api.ip.sb/geoip/'+ip,signal));
+    const extra=result(data,'IP.SB');
+    if(extra.ip!==ip||!extra.info[0])throw Error('查询无结果');
+    if(!signal.aborted)r.extra=extra;
+  }catch{
+    if(!signal.aborted)notify('补查未返回有效地区，请稍后重试');
+  }finally{
+    if(!signal.aborted){r.checking=false;render()}
+  }
+}
 async function lookup(n,signal){
   const v=n.family;
   try{
@@ -452,18 +468,66 @@ async function lookup(n,signal){
     return result({ip:await request(v===4?'https://api.ipify.org/':'https://api6.ipify.org/',signal)},'ipify',v);
   }
 }
+// 两个公开的脚本接口只在独立、不继承本站来源的 iframe 中执行。
+// 仅接收本次创建的窗口返回的字段，完成、超时或重新查询时销毁窗口。
+function browserSource(name,signal){
+  const [url,,encoding]=providers[name];
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted) return reject(Error('已取消'));
+    const frame=document.createElement('iframe');
+    frame.hidden=true;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.setAttribute('credentialless','');
+    frame.referrerPolicy='no-referrer';
+    const end=(error,data)=>{
+      clearTimeout(timer);
+      signal.removeEventListener('abort',cancel);
+      window.removeEventListener('message',receive);
+      frame.remove();
+      if(error) reject(Error(error));
+      else resolve(data);
+    };
+    const receive=event=>{
+      if(event.source!==frame.contentWindow || event.origin!=='null') return;
+      const d=event.data;
+      if(d?.kind!=='ip-check-result')return;
+      if(!d.payload)end('查询服务不可用');
+      else end(null,d.payload);
+    };
+    const cancel=()=>end('已取消');
+    const timer=setTimeout(()=>end('请求超时'),6500);
+    window.addEventListener('message',receive);
+    signal.addEventListener('abort',cancel,{once:true});
+    const origin=new URL(url).origin;
+    const source=url+'&amp;_='+Date.now();
+    // srcdoc 只拼接本文件固定的接口信息，不插入服务端返回的字符串。
+    frame.srcdoc=`<!doctype html><meta name="referrer" content="no-referrer">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' ${origin}; base-uri 'none'; form-action 'none'">
+      <script>
+        function ipResult(data){
+          const payload=data?{ip:data.ip,pro:data.pro,city:data.city,region:data.region,
+            addr:data.addr,cip:data.cip,cname:data.cname}:null;
+          parent.postMessage({kind:'ip-check-result',payload},'*');
+        }
+      <\/script>
+      <script charset="${encoding}" src="${source}"><\/script>
+      <script>ipResult(window.returnCitySN)<\/script>`;
+    document.body.append(frame);
+  });
+}
 async function outlet(r,signal){
   let partial;
   const issues=[];
   for(const name of r.providers){
     if(signal.aborted) throw Error('已取消');
-    const [url,parse]=providers[name];
+    const [url,parse,encoding]=providers[name];
     try{
-      const data=result(parse(await request(url,signal)),name);
+      const raw=encoding?await browserSource(name,signal):await request(url,signal);
+      const data=result(parse(raw),name);
       if(data.info[0]) return data;
       partial??=data;
     }catch(e){
-      const why=/^(请求超时|HTTP |连接失败)/.test(e.message)?e.message:'返回格式异常';
+      const why=/^(请求超时|HTTP |查询服务不可用|连接失败)/.test(e.message)?e.message:'返回格式异常';
       issues.push(why);
     }
   }
@@ -473,6 +537,7 @@ async function outlet(r,signal){
 // 只有地址完全一致时才用同轮的其他结果补充定位，不把地址发给其他接口。
 function locationFor(n){
   if(!n.ip||n.info?.[0])return n;
+  if(n.extra)return n.extra;
   return [...networks,...routes].find(x=>x.ip===n.ip&&x.info?.[0]&&!(x.group!=null&&masks[x.group+1]))||n;
 }
 function drawProbes(){
@@ -501,7 +566,7 @@ async function run(tasks=all){
   $('.controls').setAttribute('aria-busy','true');
   for(const t of tasks){
     t.controller?.abort();
-    Object.assign(t,{controller:new AbortController(),done:false,ip:null,source:null,info:null,ms:null,error:''});
+    Object.assign(t,{controller:new AbortController(),done:false,ip:null,source:null,info:null,ms:null,error:'',checking:false,extra:null});
   }
   render();
   drawProbes();
@@ -519,7 +584,8 @@ async function run(tasks=all){
   $('.controls').setAttribute('aria-busy','false');
   const count=all.filter(t=>t.ip||t.ms).length;
   status.dataset.state=count?'ok':'bad';
-  status.textContent=(count===all.length?'检测完成':count?'部分响应':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  const onlyV6Missing=count===all.length-1&&!networks[1].ip;
+  status.textContent=(count===all.length?'检测完成':onlyV6Missing?'仅 IPv6 未获取':count?'部分响应':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
 }
 build();
 $('#privacy').onclick=()=>toggle(0);
