@@ -6,90 +6,149 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="在浏览器中查询 IPv4、IPv6、运营商与 ASN，对比国内外出口 IP 和八个常用网站的响应时间。">
 <title>网络检测 · IP Check</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a60d6'/%3E%3Cpath d='M4 17h6l4-10 5 18 3-8h6' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23a82e1d'/%3E%3Cpath d='M4 17h6l4-10 5 18 3-8h6' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <style>
 :root{
   color-scheme:light dark;
-  --bg:#f4f7fb;--paper:#fff;--ink:#17263d;--muted:#58697f;--line:#dbe3ee;
-  --blue:#145dce;--wash:#edf4ff;--green:#08775e;--amber:#9c5904;--red:#b63440;
-  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --paper:#f3f0e8;--surface:#fffdf7;--ink:#15171a;--ink-2:#45494e;--faint:#706d65;
+  --line:#dcd7ca;--edge:#b7b0a0;--accent:#d4402c;--accent-ink:#a82e1d;--on-accent:#fff;
+  --grid:rgba(21,23,26,.032);--major:rgba(21,23,26,.055);
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+  --pad:clamp(1rem,2.4vw,1.8rem);
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --bg:#0e151f;--paper:#161f2c;--ink:#e7edf7;--muted:#a5b4c9;--line:#2c3b50;
-    --blue:#8ebaff;--wash:#1e3554;--green:#57d9b7;--amber:#ffc275;--red:#ff929a;
+    --paper:#0e1b2b;--surface:#122336;--ink:#e8eef6;--ink-2:#b8c9da;--faint:#90a8bd;
+    --line:#29415b;--edge:#45637d;--accent:#ff7a52;--accent-ink:#ff9674;--on-accent:#1a0d08;
+    --grid:rgba(232,238,246,.03);--major:rgba(232,238,246,.055);
   }
 }
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.5 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
-main{width:min(68rem,92%);margin:auto;padding:clamp(1.25rem,4vw,3rem) 0}
+body{
+  margin:0;color:var(--ink);font:clamp(.875rem,.28vw + .76rem,1rem)/1.5 var(--sans);
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    linear-gradient(var(--major) 1px,transparent 1px),linear-gradient(90deg,var(--major) 1px,transparent 1px);
+  background-size:28px 28px,28px 28px,140px 140px,140px 140px;
+  background-position:-1px -1px;
+}
+main{max-width:75rem;margin:auto;padding:clamp(1rem,3vw,2.2rem) clamp(1rem,4vw,2.5rem) 1rem}
 h1,h2,h3,p,dl,dd{margin:0}
-h1{font-size:clamp(1.43rem,3vw,1.9rem);letter-spacing:.03em}
-h2{font-size:1.04rem} h3{font-size:1rem}
-svg{display:block;width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header,.controls,.brand,.row,button,.site,summary,.status{display:flex;align-items:center}
-header,.row{justify-content:space-between;gap:.5rem}
-header{margin-bottom:1.5rem;flex-wrap:wrap;row-gap:1rem}
-.brand{gap:.9rem}
-.logo{width:3.1rem;height:3.1rem;color:var(--blue)}
-.status{color:var(--muted);gap:.5rem;font-size:.81rem;font-variant-numeric:tabular-nums}
-.status:before,.protocol:before{content:"";display:inline-block;width:.48rem;height:.48rem;border-radius:50%;background:var(--blue)}
-[data-state=ok]:before{background:var(--green)}
-[data-state=bad]:before{background:var(--red)}
-.controls{gap:.6rem}
-button,summary{font:inherit;font-size:.9rem;font-weight:550;min-height:44px;min-width:44px;cursor:pointer;gap:.55rem;justify-content:center}
-button{color:var(--ink);border:1px solid var(--line);background:var(--paper);border-radius:.52rem;padding:0 1rem}
-button:hover,summary:hover{color:var(--blue);background:var(--wash)}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}
-#refresh{color:white;background:#185fd0;border-color:transparent}
-#refresh:hover{background:#104fb6}
-#privacy[aria-pressed=true]{color:var(--blue);background:var(--wash);border-color:currentColor}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:.85rem;padding:0 clamp(1rem,2.4vw,1.6rem)}
-.ip{padding-block:.8rem 1.25rem;background:linear-gradient(115deg,var(--wash),transparent 68%),var(--paper)}
-.protocol{font:600 .94rem var(--mono);display:flex;align-items:center;gap:.55rem}
-.icon{padding:0;border:0;color:var(--muted);background:transparent;margin-right:-.65rem}
-.address{font:600 clamp(1.45rem,2.7vw,2rem)/1.25 var(--mono);letter-spacing:-.04em;margin:.22rem 0 1.1rem;overflow-wrap:anywhere;min-height:2.5rem;align-content:center;color:var(--blue)}
-.address.long{font-size:clamp(1.04rem,1.75vw,1.32rem)}
-.address.empty{font:500 1.25rem system-ui;letter-spacing:0;color:var(--muted)}
-dl{display:grid;grid-template-columns:4.3rem minmax(0,1fr);gap:.32rem;font-size:.9rem}
-dt,.sub,details{color:var(--muted)} dd{overflow-wrap:anywhere}
-.heading{margin:1.7rem 0 .8rem;flex-wrap:wrap}
-.sub{font-size:.82rem}
-.region{padding-bottom:.42rem}
-.region>div:first-child{min-height:3.55rem;border-bottom:1px solid var(--line)}
-.outlet{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.6rem;min-height:3.12rem;font-size:.88rem}
-.outlet+.outlet,.site+.site{border-top:1px solid var(--line)}
-.outlet b{font:500 .94rem var(--mono);overflow-wrap:anywhere;text-align:right}
-.outlet .empty{color:var(--muted);font:inherit}
-.site{gap:.8rem;min-height:3.55rem;font-size:.95rem}
-.site span{flex:1}
-.site svg{width:1.45rem;height:1.45rem}
-.track{width:38%;height:4px;background:var(--line);border-radius:4px}
-.track i{display:block;height:100%;border-radius:4px;background:currentColor}
-.site b{font:550 .92rem var(--mono);text-align:right;width:5.2rem}
-.site b,.track{color:var(--tone,var(--muted))}
-details{margin-top:1.1rem;font-size:.87rem;line-height:1.8}
-summary{width:fit-content;list-style:none;padding-inline:.35rem;justify-content:start}
+svg{display:block;width:1.13rem;height:1.13rem;fill:none;stroke:currentColor;stroke-width:1.6;flex:none}
+.row,.brand,.controls,button,summary,.status,.caption,.protocol,.heading h2{display:flex;align-items:center}
+.row{justify-content:space-between;gap:.55rem}
+button,summary{
+  border:0;background:transparent;color:inherit;font:500 .875rem var(--sans);cursor:pointer;
+  border-radius:0;gap:.55rem;justify-content:center;min-height:44px;min-width:44px;padding:0;
+}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+button:disabled{opacity:.33;cursor:default}
+button:hover:enabled,summary:hover,button[aria-pressed=true]{color:var(--accent-ink)}
+button:active:enabled{background:var(--line)}
+header,#addresses,.grid{background:var(--surface)}
+header{display:grid;grid-template-columns:1fr 17rem;border:1px solid var(--ink)}
+.brand{gap:clamp(1rem,2vw,1.7rem);padding:.55rem var(--pad)}
+.logo{width:clamp(5rem,8vw,6.1rem);height:auto;color:var(--ink-2);stroke-width:1.1}
+.logo .orbit{stroke:var(--accent);stroke-width:1.8}
+.logo .point{fill:var(--accent);stroke:var(--surface);stroke-width:1.4}
+h1{font-size:clamp(2rem,4vw,2.85rem);line-height:1.14;letter-spacing:-.03em}
+.caption{margin-top:.5rem;color:var(--faint);font:.72rem var(--mono);letter-spacing:.2em;gap:.8rem}
+.caption:after{content:"";height:1px;width:2.5rem;background:var(--accent)}
+.actions{border-left:1px solid var(--ink);display:grid;grid-template-rows:1fr 1fr}
+.status{justify-content:center;gap:.6rem;font:.81rem var(--mono);letter-spacing:.03em;color:var(--ink-2);min-height:2.5rem}
+.status:before{content:"";width:.47rem;height:.47rem;background:var(--accent)}
+.status[data-state=bad]:before{background:none;border:1px solid var(--accent)}
+.controls{border-top:1px solid var(--ink);align-items:stretch}
+.controls button{flex:1}
+#refresh{color:var(--paper);background:var(--ink)}
+#refresh:hover,#refresh:active{color:var(--on-accent);background:var(--accent)}
+#refresh:focus-visible{outline-color:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--edge)}
+.grid>article{min-width:0;padding:0 var(--pad)}
+.grid>article+article{border-left:1px solid var(--line)}
+#addresses{border-color:var(--ink);border-top:0}
+#addresses>article{padding-block:.55rem 1.24rem}
+.protocol{gap:.65rem;font:600 .94rem var(--mono)}
+.protocol:after{content:"查询中";color:var(--faint);font:400 .75rem var(--sans)}
+.protocol[data-state=ok]:after{content:"公网地址"}
+.protocol[data-state=hidden]:after{content:"已隐藏"}
+.protocol[data-state=bad]:after{content:"未获取";color:var(--accent-ink)}
+.icon{color:var(--faint);margin-right:-.8rem}
+.address{font:550 clamp(1.7rem,3vw,2.25rem)/1.18 var(--mono);letter-spacing:-.045em;overflow-wrap:anywhere;min-height:2.8rem;align-content:center;margin:.15rem 0 1rem}
+.address.long{font-size:clamp(1rem,1.63vw,1.25rem);line-height:1.28;letter-spacing:-.035em}
+.address.empty{color:var(--faint);font-weight:400;letter-spacing:0}
+dl{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:.25rem;font-size:.875rem}
+dt,.sub,.scale{color:var(--faint)}
+dd{color:var(--ink-2);overflow-wrap:anywhere}
+dd:last-child{font-family:var(--mono)}
+.heading{margin:clamp(1.15rem,2vw,1.65rem) 0 .65rem;flex-wrap:wrap}
+.heading h2{font-size:1.1rem;gap:.8rem;letter-spacing:-.015em}
+.heading h2:before{content:"";width:1.3rem;height:.8rem;background:repeating-linear-gradient(115deg,transparent 0 3px,var(--accent) 3px 4.5px)}
+.sub{font:.81rem/1.5 var(--mono)}
+.heading .sub{color:var(--ink-2)}
+.region>.row{min-height:44px;border-bottom:1px solid var(--line)}
+h3{font-size:.875rem;font-weight:600;letter-spacing:.04em}
+.outlet{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;min-height:46px;font-size:.88rem;color:var(--ink-2)}
+.outlet+.outlet{border-top:1px solid var(--line)}
+.outlet b{color:var(--ink);font:500 .95rem/1.35 var(--mono);overflow-wrap:anywhere;text-align:right}
+.outlet b.empty{color:var(--faint);font:inherit}
+#sites{--site:clamp(5rem,9vw,6rem);--reading:5.2rem}
+#sites .region{padding-bottom:.8rem}
+#sites .row{border:0}
+.site,.axis{display:grid;align-items:center;grid-template-columns:var(--site) minmax(0,1fr) var(--reading)}
+.site{min-height:2.65rem;font-size:.89rem}
+.site b{font:550 .88rem var(--mono);text-align:right}
+.site[data-state=bad] b{color:var(--accent-ink);font:400 .79rem var(--sans)}
+.site[data-state=busy] b{color:var(--faint);font:400 .79rem var(--sans)}
+.track{
+  display:flex;align-items:center;align-self:stretch;border-inline:1px solid var(--line);
+  background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px));
+}
+.track i{display:block;position:relative;height:2px;background:var(--ink);width:0}
+.site[data-state=ok] i:after{content:"";position:absolute;right:-3px;top:-2px;width:6px;height:6px;background:var(--accent)}
+.scale{grid-column:2;display:flex;justify-content:space-between;position:relative;font:.68rem/1.9 var(--mono);border-top:1px solid var(--edge)}
+.scale span:nth-child(2){position:absolute;left:50%;translate:-50%}
+.axis small{color:var(--faint);font:.72rem var(--mono);text-align:right}
+details{margin-top:.6rem;color:var(--ink-2);font-size:.85rem;line-height:1.8}
+summary{list-style:none;width:fit-content;font-size:.81rem}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"+";font:1.12rem var(--mono)}
-details[open] summary:after{content:"−"}
-details p{margin:.5rem .35rem;max-width:60rem}
-#notice{position:fixed;bottom:1.4rem;left:50%;translate:-50% 0;background:var(--ink);color:var(--paper);padding:.55rem 1rem;border-radius:.5rem;width:max-content;max-width:90%}
+summary:before{content:"+";font:1.1rem var(--mono);color:var(--accent-ink)}
+details[open] summary:before{content:"−"}
+details p{max-width:54rem;margin:.5rem 0}
+#notice{position:fixed;bottom:1.5rem;left:50%;translate:-50% 0;background:var(--ink);color:var(--paper);padding:.6rem 1.1rem;width:max-content;max-width:90%}
 #notice:empty{display:none}
-@media(max-width:54rem){.track{width:24%}.site{gap:.55rem}}
-@media(max-width:46rem){
-  .grid{grid-template-columns:minmax(0,1fr);gap:.75rem}
-  .track{width:34%}.address{min-height:2rem;margin-bottom:.75rem}
-  .heading{margin-top:1.3rem}.ip{padding-block:.45rem 1rem}
+@media(max-width:54rem){
+  #sites{--site:5rem;--reading:4.7rem}
+  .site,.site b{font-size:.82rem}
 }
-@media(max-width:35rem){
-  header{margin-bottom:1rem}.controls{width:100%}.controls button{flex:1;padding-inline:.35rem}
-  .site{font-size:.88rem}.track{width:24%}.site b{width:4.6rem;font-size:.84rem}
-  .heading .sub{font-size:.75rem}.outlet b{font-size:.85rem}
+@media(max-width:47.99rem){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid>article+article{border-left:none;border-top:1px solid var(--edge)}
+  #addresses>article{padding-block:.2rem .94rem}
+  .address{min-height:2.1rem;margin:0 0 .65rem}
+  .heading h2{font-size:1rem;gap:.5rem}
+  .heading .sub{font-size:.75rem}
+  .heading h2:before{width:1rem}
+  .site{min-height:2.45rem}
 }
-@media(max-width:23rem){.track{display:none}.heading{gap:.35rem}.outlet{gap:.35rem}}
+@media(max-width:38rem){
+  header{grid-template-columns:1fr}
+  .brand{gap:.85rem;padding-block:.9rem}
+  .logo{width:4.25rem}
+  .actions{border-left:0;border-top:1px solid var(--ink);grid-template-rows:auto}
+  .status{grid-row:1;min-height:2rem;font-size:.75rem}
+  .controls button{min-height:46px}
+  .caption{margin-top:.3rem;font-size:.66rem}
+  #sites{--site:4.8rem;--reading:4.35rem}
+  .outlet b{font-size:.87rem}
+}
+@media(max-width:23rem){
+  .outlet{gap:.25rem}
+  .scale span:nth-child(2){display:none}
+  .address{font-size:1.55rem}
+  .heading h2:before{display:none}
+}
 @media(prefers-reduced-motion:no-preference){
   [aria-busy=true] #refresh svg{animation:spin 1.2s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -105,16 +164,27 @@ details p{margin:.5rem .35rem;max-width:60rem}
 <main>
 <header>
   <div class="brand">
-    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="10" ry="20"/>
-      <path d="M8 12Q24 21 40 12M8 36Q24 27 40 36M4 24H44"/>
-      <circle cx="34" cy="24" r="4" fill="currentColor" stroke="var(--bg)" stroke-width="2"/>
+    <svg class="logo" viewBox="0 0 112 100" aria-hidden="true">
+      <g transform="rotate(-22 56 50)">
+        <circle cx="56" cy="50" r="40"/>
+        <ellipse cx="56" cy="50" rx="18" ry="40"/>
+        <ellipse cx="56" cy="50" rx="33" ry="40"/>
+        <path d="M56 10v80M16 50h80M21.36 30h69.28M21.36 70h69.28M31 18.8h50M31 81.2h50"/>
+      </g>
+      <g transform="rotate(-25 56 50)">
+        <path class="orbit" d="M17 40C-9 47 -8 63 56 63S121 47 95 40"/>
+        <path class="orbit" d="M17 40Q56 33 95 40" stroke-dasharray="2 4"/>
+        <circle class="point" cx="83" cy="61.6" r="4.7"/>
+      </g>
     </svg>
-    <div><h1>网络检测</h1><p id="status" class="status" role="status">正在检测</p></div>
+    <div><h1>网络检测</h1><p class="caption" lang="en">IP CHECK</p></div>
   </div>
-  <div class="controls">
-    <button id="privacy" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg><span>隐藏 IP</span></button>
-    <button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-1 7M20 4v6h-6"/></svg>重新检测</button>
+  <div class="actions">
+    <p id="status" class="status" role="status">正在检测</p>
+    <div class="controls">
+      <button id="privacy" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg><span>隐藏 IP</span></button>
+      <button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-1 7M20 4v6h-6"/></svg>重新检测</button>
+    </div>
   </div>
 </header>
 <noscript>请启用 JavaScript 后刷新页面。</noscript>
@@ -131,9 +201,9 @@ details p{margin:.5rem .35rem;max-width:60rem}
   <summary>检测原理与隐私</summary>
   <p>浏览器分别请求 IPv4 和 IPv6 接口，显示对方看到的公网地址。归属地为数据库估算，运营商可能显示为出口所属机构。未查到地址也可能是接口超时或被拦截。</p>
   <p>国内和国际按服务分组。仅比较相同协议的出口 IP，差异可能来自代理、运营商或负载均衡，无法据此判断所有网站的路由。</p>
-  <p>响应时间从请求网站图标到收到响应头为止，包含浏览器调度、建连等耗时。横条越短耗时越低，满格为 1 秒或以上。跨域响应可能是错误页，收到响应不代表可以正常使用网站。</p>
+  <p>响应时间从请求网站图标到收到响应头为止，包含浏览器调度、建连等耗时。红色端点表示测得的响应时间，越靠左越快。最右端代表 1 秒或更久。这里使用 HTTPS 请求，与终端的 ICMP Ping 测量方式不同。跨域响应可能是错误页，收到响应不代表可以正常使用网站。</p>
   <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。隐藏仅影响屏幕展示和复制。本页只在浏览器中保存隐藏偏好，不保存检测结果。</p>
-  <p>地址服务包括 IP.SB、ipify、IPW、IPIP、UApi和 Cloudflare。网站探测对象见上方列表。</p>
+  <p>地址服务包括 IP.SB、ipify、IPW、IPIP、UApi 和 Cloudflare。网站探测对象见上方列表。</p>
 </details>
 <div id="notice" role="status"></div>
 </main>
@@ -151,15 +221,15 @@ const routes = [
   {name:'Cloudflare', group:1, url:'https://www.cloudflare.com/cdn-cgi/trace', parse:s=>s.match(/^ip=(\S+)/m)?.[1]}
 ];
 const websites = [
-  ['字节跳动','www.bytedance.com','#2278d9','M4 8v9M9 4v16M14 9v8M19 6v13'],
-  ['哔哩哔哩','www.bilibili.com','#e85487','M8 3l3 3m5-3-3 3M5 6h14q3 0 3 3v9q0 3-3 3H5q-3 0-3-3V9q0-3 3-3M8 12v3m8-3v3'],
-  ['微信','weixin.qq.com','#09ac60','M10 16l-4 2 .3-3C-2 10 4 2 11 3q6 0 8 5M21 18l1 3-4-1C8 23 6 10 16 10q8 0 5 8M7 8h.2M12 8h.2M14 14h.2M18 14h.2'],
-  ['淘宝','www.taobao.com','#ed681e','M2 4l3 2M2 10l3 2-3 8M11 3L7 9M9 6q12-4 12 1v11q0 4-5 3M11 9h6M9 13h9M14 9v9m-5-3v3l9-1-1-2'],
-  ['GitHub','github.com','currentColor','M9 21v-3Q9 16 10 16Q2 15 5 7L5 3l4 2q3-1 6 0l4-2v4q3 8-5 9 1 0 1 2v3M9 19q-4 1-5-3l-2-1'],
-  ['jsDelivr','www.jsdelivr.com','#e95735','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M8 5l9 5v4'],
-  ['Cloudflare','www.cloudflare.com','#ed8817','M2 18h20q1-6-5-6a6 6 0 0 0-12-1q-4 0-3 4h11l2-3'],
-  ['YouTube','www.youtube.com','#ec3540','M6 5q6-1 12 0 4 0 4 7t-4 7q-6 1-12 0-4 0-4-7t4-7M10 9l5 3-5 3z']
-].map(([name,host,color,path],i)=>({name,host,color,path,group:Math.floor(i/4)}));
+  ['字节跳动','www.bytedance.com'],
+  ['哔哩哔哩','www.bilibili.com'],
+  ['微信','weixin.qq.com'],
+  ['淘宝','www.taobao.com'],
+  ['GitHub','github.com'],
+  ['jsDelivr','www.jsdelivr.com'],
+  ['Cloudflare','www.cloudflare.com'],
+  ['YouTube','www.youtube.com']
+].map(([name,host],i)=>({name,host,group:Math.floor(i/4)}));
 const copyButton = name => '<button class="icon" disabled aria-label="复制 '+name+' 地址" title="复制地址"><svg aria-hidden="true"><use href="#copy"/></svg></button>';
 function build(){
   for(const n of networks){
@@ -189,10 +259,15 @@ function build(){
     for(const site of websites.filter(s=>s.group===group)){
       const row=document.createElement('div');
       row.className='site';
-      row.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="color:'+site.color+'" stroke-width="2"><path d="'+site.path+'"/></svg><span>'+site.name+'</span><div class="track" aria-hidden="true"><i></i></div><b></b>';
+      row.innerHTML='<span>'+site.name+'</span><div class="track" aria-hidden="true"><i></i></div><b></b>';
       probes.append(row);
       site.box=row;
     }
+    const axis=document.createElement('div');
+    axis.className='axis';
+    axis.setAttribute('aria-hidden','true');
+    axis.innerHTML='<div class="scale"><span>0</span><span>500</span><span>1000+</span></div><small>ms</small>';
+    probes.append(axis);
   });
   for(const n of [...networks,...routes]){
     n.box.querySelector('button').onclick=async()=>{
@@ -225,6 +300,7 @@ function render(){
     btn.querySelector('use').setAttribute('href',masks[i]?'#slash':'#eye');
     if(i===0) btn.querySelector('span').textContent=action+' IP';
     else{
+      if(masks[0]) btn.querySelector('use').setAttribute('href','#slash');
       btn.disabled=masks[0];
       btn.title=action+groups[i-1]+'出口';
       btn.setAttribute('aria-label',btn.title);
@@ -233,7 +309,7 @@ function render(){
   for(const n of [...networks,...routes]){
     const value=n.box.querySelector('.address,b');
     const masked=hidden(n);
-    value.textContent=masked?'••••••••':n.ip || (n.done?'未获取':'查询中…');
+    value.textContent=masked?'••••••••':n.ip || (n.done?(n.group!=null?'未获取':'—'):'查询中…');
     value.classList.toggle('empty',!n.ip&&!masked);
     value.classList.toggle('long',!masked && (n.ip?.length||0)>20);
     const copy=n.box.querySelector('button');
@@ -242,7 +318,7 @@ function render(){
       n.box.querySelector('span').textContent=n.source||n.name;
       copy.setAttribute('aria-label','复制 '+(n.source||n.name)+' 地址');
     }else{
-      n.box.querySelector('.protocol').dataset.state=n.ip?'ok':n.done?'bad':'';
+      n.box.querySelector('.protocol').dataset.state=masked?'hidden':n.ip?'ok':n.done?'bad':'';
       n.box.querySelectorAll('dd').forEach((el,i)=>el.textContent=masked?'—':n.info?.[i]||'—');
     }
   }
@@ -316,8 +392,7 @@ function drawProbes(){
   });
   for(const s of websites){
     s.box.querySelector('b').textContent=received(s)?s.ms+' ms':s.done?'未响应':'检测中';
-    s.box.style.setProperty('--tone',!received(s)?(s.done?'var(--red)':'var(--muted)'):
-      s.ms<200?'var(--green)':s.ms<500?'var(--blue)':'var(--amber)');
+    s.box.dataset.state=received(s)?'ok':s.done?'bad':'busy';
     s.box.querySelector('i').style.width=received(s)?Math.max(1,Math.min(100,s.ms/10))+'%':'0';
   }
 }
@@ -352,7 +427,7 @@ async function run(){
   $('.controls').setAttribute('aria-busy','false');
   const count=tasks.filter(t=>t.ip||t.ms).length;
   status.dataset.state=count?'ok':'bad';
-  status.textContent=(count?'检测完成':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  status.textContent=(count===tasks.length?'检测完成':count?'部分响应':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
 }
 build();
 $('#privacy').onclick=()=>toggle(0);
