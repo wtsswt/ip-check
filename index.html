@@ -247,11 +247,11 @@ details p{max-width:54rem;margin:.5rem 0}
   </div>
   <article id="split">
     <div class="toolbar">
-      <div><h3>按网站查出口</h3>
-        <p id="splitResult" role="status">单独查看 ChatGPT、Claude、Perplexity 和 jsDelivr 看到的 IP。</p>
+      <div><h3>ChatGPT 与 Grok 出口</h3>
+        <p id="splitResult" role="status">查看两个网站分别识别到的地区和出口 IP。</p>
       </div>
       <div class="tools">
-        <button id="trace" aria-controls="targets">检测这四站</button>
+        <button id="trace" aria-controls="targets">检测两站</button>
         <button id="retryTrace" hidden>只重试失败站点</button>
         <button id="closeTrace" hidden>关闭</button>
       </div>
@@ -279,7 +279,7 @@ details p{max-width:54rem;margin:.5rem 0}
   <p>浏览器分别请求 IPv4 和 IPv6 接口，显示对方看到的公网地址。归属地为数据库估算，运营商可能显示为出口所属机构。未查到地址也可能是接口超时或被拦截。</p>
   <p>“国内”和“国际”指查询服务的分组，不代表出口一定在当地。不同数据库可能对同一个 IP 标出不同地区。仅比较相同协议的出口 IP，差异可能来自代理、运营商或负载均衡，无法据此判断所有网站的路由。</p>
   <p>设为对照后，切换网络再点「重新检测」，各行会与记录时同一来源、同一协议的 IP 比较。对照仅保留在当前页面内存中，刷新网页即清除。相同 IP 的不同地区标注可能来自数据库差异。</p>
-  <p>按网站查询会直接请求四个域名的 Cloudflare Trace 接口，显示它们看到的地址和估算地区。匹配时只对比可见组中的同协议地址。查询失败可能是跨域限制，不代表站点无法使用。开启后「重新检测」会一并更新，关闭后停止。</p>
+  <p>按网站查询会直接请求 ChatGPT 和 Grok 两个域名的 Cloudflare Trace 接口，显示它们看到的地址和估算地区。匹配时只对比可见组中的同协议地址。查询失败可能是跨域限制，不代表站点无法使用。开启后「重新检测」会一并更新，关闭后停止。</p>
   <p>响应时间从请求网站图标到收到响应头为止，包含浏览器调度、建连等耗时。红色端点表示测得的响应时间，越靠左越快。最右端代表 1 秒或更久。这里使用 HTTPS 请求，与终端的 ICMP Ping 测量方式不同。跨域响应可能是错误页，收到响应不代表可以正常使用网站。</p>
   <p>连续测量显示成功请求的中位数、最快至最慢的范围和响应次数。连接复用可能让后续请求更快，未响应的请求不计入中位数。</p>
   <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。「隐藏 IP」只遮住数字并禁用复制，两个出口的眼睛按钮分别隐藏该组的完整结果。只有点击国际组的补查按钮时，才会将相应 IP 发给 IP.SB 查询地区。本页只持久保存隐藏偏好，不写入检测历史。</p>
@@ -303,8 +303,7 @@ function parseTrace(s){
   return {ip:s.match(/^ip=(\S+)/m)?.[1],country_code:s.match(/^loc=([A-Z]{2})/m)?.[1]};
 }
 const targets=[
-  ['ChatGPT','chatgpt.com'],['Claude','claude.ai'],
-  ['Perplexity','www.perplexity.ai'],['jsDelivr','cdn.jsdelivr.net']
+  ['ChatGPT','chatgpt.com'],['Grok','grok.com']
 ].map(([name,domain])=>({name,domain,group:1}));
 let traceEnabled=false;
 let baseline=null;
@@ -514,13 +513,13 @@ function drawTargets(){
   $('#targets').hidden=!active;
   $('#closeTrace').hidden=!traceEnabled;
   $('#trace').disabled=masks[2]||traceEnabled&&targets.some(t=>!t.done);
-  $('#trace').textContent=traceEnabled?'重新查四站':'检测这四站';
+  $('#trace').textContent=traceEnabled?'重新查两站':'检测两站';
   const ok=targets.filter(t=>t.ip);
   const pending=targets.filter(t=>!t.done).length;
   $('#retryTrace').hidden=!active||pending>0||!ok.length||ok.length===targets.length;
   $('#splitResult').textContent=masks[2]?'国际出口已隐藏':!active?
-    '单独查看 ChatGPT、Claude、Perplexity 和 jsDelivr 看到的 IP。':
-    '已查到 '+ok.length+' / 4 站'+(pending?' · 正在检测':'')+
+    '查看两个网站分别识别到的地区和出口 IP。':
+    '已查到 '+ok.length+' / '+targets.length+' 站'+(pending?' · 正在检测':'')+
     (ok.length?' · '+new Set(ok.map(t=>t.ip)).size+' 个公网地址':'');
   for(const t of targets){
     const show=active&&t.ip;
