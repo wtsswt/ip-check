@@ -99,7 +99,32 @@ h3{font-size:.875rem;font-weight:600;letter-spacing:.04em}
 .outlet .retry,.outlet a{min-width:44px;min-height:44px;color:var(--accent-ink);font-size:.8rem}
 .outlet a{display:inline-flex;align-items:center;text-underline-offset:.2rem}
 .outlet .supplement{color:var(--accent-ink);font-size:.8rem;text-decoration:underline;text-underline-offset:.2rem}
-.outlet .rescue[hidden],.outlet button[hidden]{display:none}
+[hidden]{display:none!important}
+.toolbar,.tools{display:flex;align-items:center;gap:.35rem 1rem;flex-wrap:wrap}
+.toolbar{justify-content:space-between;padding:.34rem var(--pad);background:var(--surface);border:1px solid var(--ink);border-top:0}
+.toolbar p{font-size:.82rem;color:var(--ink-2)}
+.tools button,.toolbar button{font-size:.82rem;font-weight:600;color:var(--accent-ink)}
+.tools button:hover:enabled,.toolbar button:hover:enabled{text-decoration:underline;text-underline-offset:.3em}
+.tools button:disabled,.toolbar button:disabled{color:var(--faint);opacity:1}
+.change{font-size:.78rem;color:var(--ink-2);margin-top:.35rem;overflow-wrap:anywhere}
+.change:empty{display:none}
+.change[data-changed=true]{color:var(--accent-ink)}
+#split{margin-top:.7rem;border:1px solid var(--edge);background:var(--surface);padding:0 var(--pad)}
+#split .toolbar{padding:.45rem 0;border:none;gap:.3rem 1rem}
+#split h3{margin:.25rem 0}
+#split p{margin-bottom:.25rem}
+#targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(2 * var(--pad))}
+.target{padding:.64rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.target strong{font-size:.9rem}
+.target .sub{font-family:var(--sans);color:var(--ink-2);text-align:right}
+.target b{font:500 .8rem var(--mono);color:var(--faint)}
+.target .location{font-size:1rem;font-weight:600}
+.target .location:not(:empty){margin-top:.3rem}
+.target .location:not(:empty)+b:not(:empty):before{content:" · "}
+#splitResult{color:var(--ink-2)}
+.samples{grid-column:2/-1;font: .75rem/1.5 var(--mono);text-align:right;color:var(--ink-2);margin:-.12rem 0 .5rem}
+.samples:empty{display:none}
+#probeTools{border-color:var(--edge)}
 #routes{border-color:var(--ink)}
 #routes .region>.row{color:var(--accent-ink)}
 #routes .region{display:flex;flex-direction:column}
@@ -140,7 +165,11 @@ details p{max-width:54rem;margin:.5rem 0}
   .site,.site b{font-size:.82rem}
 }
 @media(max-width:47.99rem){
-  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid,#targets{grid-template-columns:minmax(0,1fr)}
+  .toolbar{gap:0 .75rem;padding-block:.6rem}
+  .tools{gap:.2rem .85rem}
+  .toolbar p{flex-basis:100%}
+  #split .toolbar{gap:0}
   .grid>article+article{border-left:none;border-top:1px solid var(--edge)}
   #addresses>article{padding-block:.2rem .94rem}
 
@@ -162,6 +191,7 @@ details p{max-width:54rem;margin:.5rem 0}
 @media(max-width:23rem){
   .outlet{gap:.25rem}
   .outlet[data-state=failed]{grid-template-columns:minmax(0,1fr)}
+  .target .row{flex-wrap:wrap;gap:.12rem}
   .scale span:nth-child(2){display:none}
 
   .heading h2:before{display:none}
@@ -206,8 +236,28 @@ details p{max-width:54rem;margin:.5rem 0}
 </header>
 <noscript>请启用 JavaScript 后刷新页面。</noscript>
 <section>
-  <div class="row heading"><h2>出口对比</h2><span class="sub" id="compare">正在查询各站所见的 IP</span></div>
+  <div class="row heading"><h2>出口对比</h2><span class="sub" id="compare" role="status">正在查询各站所见的 IP</span></div>
   <div class="grid" id="routes"></div>
+  <div class="toolbar">
+    <p id="baselineNote" role="status"></p>
+    <div class="tools">
+      <button id="pin" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3h13l-3 5 3 5H6"/></svg>设为对照</button>
+      <button id="clear" hidden>清除对照</button>
+    </div>
+  </div>
+  <article id="split">
+    <div class="toolbar">
+      <div><h3>按网站查出口</h3>
+        <p id="splitResult" role="status">单独查看 ChatGPT、Claude、Perplexity 和 jsDelivr 看到的 IP。</p>
+      </div>
+      <div class="tools">
+        <button id="trace" aria-controls="targets">检测这四站</button>
+        <button id="retryTrace" hidden>只重试失败站点</button>
+        <button id="closeTrace" hidden>关闭</button>
+      </div>
+    </div>
+    <div id="targets" hidden></div>
+  </article>
 </section>
 <section>
   <div class="row heading"><h2>公网地址</h2><span class="sub">IPv4 / IPv6</span></div>
@@ -216,13 +266,23 @@ details p{max-width:54rem;margin:.5rem 0}
 <section>
   <div class="row heading"><h2>网站响应时间</h2><span class="sub" id="count"></span></div>
   <div class="grid" id="sites"></div>
+  <div class="toolbar" id="probeTools">
+    <p id="sampleNote" role="status"></p>
+    <div class="tools">
+      <button id="retrySites" hidden>重试未响应</button>
+      <button id="repeat">连续测 3 次</button>
+    </div>
+  </div>
 </section>
 <details>
   <summary>检测原理与隐私</summary>
   <p>浏览器分别请求 IPv4 和 IPv6 接口，显示对方看到的公网地址。归属地为数据库估算，运营商可能显示为出口所属机构。未查到地址也可能是接口超时或被拦截。</p>
   <p>“国内”和“国际”指查询服务的分组，不代表出口一定在当地。不同数据库可能对同一个 IP 标出不同地区。仅比较相同协议的出口 IP，差异可能来自代理、运营商或负载均衡，无法据此判断所有网站的路由。</p>
+  <p>设为对照后，切换网络再点「重新检测」，各行会与记录时同一来源、同一协议的 IP 比较。对照仅保留在当前页面内存中，刷新网页即清除。相同 IP 的不同地区标注可能来自数据库差异。</p>
+  <p>按网站查询会直接请求四个域名的 Cloudflare Trace 接口，显示它们看到的地址和估算地区。匹配时只对比可见组中的同协议地址。查询失败可能是跨域限制，不代表站点无法使用。开启后「重新检测」会一并更新，关闭后停止。</p>
   <p>响应时间从请求网站图标到收到响应头为止，包含浏览器调度、建连等耗时。红色端点表示测得的响应时间，越靠左越快。最右端代表 1 秒或更久。这里使用 HTTPS 请求，与终端的 ICMP Ping 测量方式不同。跨域响应可能是错误页，收到响应不代表可以正常使用网站。</p>
-  <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。「隐藏 IP」只遮住数字并禁用复制，两个出口的眼睛按钮分别隐藏该组的完整结果。只有点击国际组的补查按钮时，才会将相应 IP 发给 IP.SB 查询地区。本页只在浏览器中保存隐藏偏好，不保存检测结果。</p>
+  <p>连续测量显示成功请求的中位数、最快至最慢的范围和响应次数。连接复用可能让后续请求更快，未响应的请求不计入中位数。</p>
+  <p>检测时会直接连接下列服务，服务方可看到对应的出口 IP。「隐藏 IP」只遮住数字并禁用复制，两个出口的眼睛按钮分别隐藏该组的完整结果。只有点击国际组的补查按钮时，才会将相应 IP 发给 IP.SB 查询地区。本页只持久保存隐藏偏好，不写入检测历史。</p>
   <p>国内组仅查询 iP138.com 和 IP.cn。国际组及公网地址使用 Cloudflare、IPinfo.io、IP.SB 和 ipify。查询失败时可单独重试或打开对应网站核对。网站探测对象见上方列表。</p>
 </details>
 <div id="notice" role="status"></div>
@@ -239,12 +299,19 @@ const routes=[
   {group:1,providers:['IPinfo.io','IP.SB','ipify']}
 ];
 for(const route of routes) route.name=route.providers[0];
+function parseTrace(s){
+  return {ip:s.match(/^ip=(\S+)/m)?.[1],country_code:s.match(/^loc=([A-Z]{2})/m)?.[1]};
+}
+const targets=[
+  ['ChatGPT','chatgpt.com'],['Claude','claude.ai'],
+  ['Perplexity','www.perplexity.ai'],['jsDelivr','cdn.jsdelivr.net']
+].map(([name,domain])=>({name,domain,group:1}));
+let traceEnabled=false;
+let baseline=null;
 const providers={
   'iP138.com':['https://2026.ip138.com/',parseDomestic],
   'IP.cn':['https://my.ip.cn/',parseDomestic],
-  'Cloudflare Trace':['https://www.cloudflare.com/cdn-cgi/trace',s=>({
-    ip:s.match(/^ip=(\S+)/m)?.[1],country_code:s.match(/^loc=([A-Z]{2})/m)?.[1]
-  })],
+  'Cloudflare Trace':['https://www.cloudflare.com/cdn-cgi/trace',parseTrace],
   'IPinfo.io':['https://ipinfo.io/json',s=>{
     const d=JSON.parse(s);
     return {...d,isp:d.org?.replace(/^AS\d+\s*/i,''),asn:d.org?.match(/^AS\d+/i)?.[0]};
@@ -284,7 +351,7 @@ function build(){
     for(const r of routes.filter(r=>r.group===group)){
       const row=document.createElement('div');
       row.className='outlet';
-      row.innerHTML='<div><p class="place"></p><p class="carrier"></p><p class="source"><span></span><b></b></p></div>'+
+      row.innerHTML='<div><p class="place"></p><p class="carrier"></p><p class="source"><span></span><b></b></p><p class="change"></p></div>'+
         copyButton(r.name)+'<div class="rescue" hidden><button class="retry">重试</button><a rel="noopener noreferrer" target="_blank">原始结果 ↗</a></div>';
       const supplement=document.createElement('button');
       supplement.className='supplement';
@@ -300,7 +367,7 @@ function build(){
     for(const site of websites.filter(s=>s.group===group)){
       const row=document.createElement('div');
       row.className='site';
-      row.innerHTML='<span>'+site.name+'</span><div class="track" aria-hidden="true"><i></i></div><b></b>';
+      row.innerHTML='<span>'+site.name+'</span><div class="track" aria-hidden="true"><i></i></div><b></b><span class="samples"></span>';
       probes.append(row);
       site.box=row;
     }
@@ -310,6 +377,15 @@ function build(){
     axis.innerHTML='<div class="scale"><span>0</span><span>500</span><span>1000+</span></div><small>ms</small>';
     probes.append(axis);
   });
+  for(const t of targets){
+    const row=document.createElement('div');
+    row.className='target';
+    row.innerHTML='<div class="row"><strong></strong><span class="sub"></span></div>'+
+      '<span class="location"></span><b></b><p class="change"></p>';
+    row.querySelector('strong').textContent=t.name;
+    $('#targets').append(row);
+    t.box=row;
+  }
   for(const n of [...networks,...routes]){
     n.box.querySelector('button.icon').onclick=async()=>{
       if(!n.ip || hidden(n)) return;
@@ -378,11 +454,84 @@ function render(){
       n.box.querySelectorAll('dd').forEach((el,i)=>el.textContent=n.info?.[i]||geo.info?.[i]||'—');
     }
   }
+  const pending=routes.some(r=>!r.done);
   const ips=groups.map((_,g)=>routes.filter(r=>r.group===g&&r.ip).map(r=>r.ip));
-  const pairs=ips[0].flatMap(a=>ips[1].filter(b=>a.includes(':')===b.includes(':')).map(b=>a===b));
-  $('#compare').textContent=masks[1]||masks[2]?'部分信息已隐藏':routes.some(r=>!r.done)?'正在查询各站所见的 IP':
-    !pairs.length?'可比较的地址不足':!pairs.every(Boolean)?'检测到不同出口 IP':
-    new Set(ips.flat()).size===1?'同一 IP，地区由各家估算':'同协议出口 IP 一致';
+  const pairs=ips[0].flatMap(a=>ips[1].filter(b=>sameFamily(a,b)).map(b=>a===b));
+  const uniform=pairs.every(Boolean)&&new Set(ips.flat()).size===1;
+  const summary=!pairs.length?(pending?'正在查询出口':ips.every(g=>g.length)?'协议不同，无法比较':'可比较的地址不足'):
+    uniform?'同一 IP，归属地由各家估算':pairs.every(Boolean)?'同协议 IP 一致':
+    pairs.some(Boolean)?'部分出口 IP 相同':'同协议出口 IP 不同';
+  $('#compare').textContent=masks[1]||masks[2]?'部分信息已隐藏':summary+(pending&&pairs.length?' · 检测中':'');
+  drawTargets();
+  drawBaseline();
+}
+function sameFamily(a,b){return a.includes(':')===b.includes(':')}
+function activeOutlets(){return traceEnabled?[...routes,...targets]:routes}
+function pinResults(){
+  const rows=activeOutlets().filter(t=>t.ip&&!masks[t.group+1]);
+  if(!rows.length)return;
+  baseline={time:new Date().toLocaleTimeString('zh-CN',{hour12:false}),
+    entries:new Map(rows.map(t=>[t,{ip:t.ip,source:t.source,place:t.info?.[0],signal:t.controller.signal}]))};
+  drawBaseline();
+}
+function difference(t,old){
+  if(!old)return '对照中无记录';
+  if(t.controller.signal===old.signal)return '已设为对照';
+  if(t.source!==old.source)return '查询来源已变，暂不比较';
+  if(!sameFamily(t.ip,old.ip))return 'IP 协议已变，暂不比较';
+  if(t.ip===old.ip)return 'IP 未变';
+  const place=old.place&&t.info?.[0]&&old.place!==t.info[0]?' · 原为'+old.place:'';
+  return 'IP 已变'+place;
+}
+function drawBaseline(){
+  const visible=activeOutlets().filter(t=>!masks[t.group+1]);
+  $('#pin').disabled=!visible.some(t=>t.ip);
+  $('#pin').lastChild.textContent=baseline?'更新对照':'设为对照';
+  $('#clear').hidden=!baseline;
+  $('#baselineNote').textContent=baseline?'对照时间 '+baseline.time+' · 切换网络后点「重新检测」':
+    '切换节点前，先记录当前已查到的出口。';
+  for(const t of [...routes,...targets]){
+    const label=t.box.querySelector('.change');
+    const message=baseline&&t.ip&&visible.includes(t)?difference(t,baseline.entries.get(t)):'';
+    label.textContent=message;
+    label.dataset.changed=String(message.startsWith('IP 已变'));
+  }
+}
+function matchRoute(ip){
+  const refs=routes.filter(r=>r.ip&&!masks[r.group+1]&&sameFamily(r.ip,ip));
+  const matching=refs.filter(r=>r.ip===ip);
+  if(!refs.length)return '暂无同协议参照';
+  if(!matching.length)return '与已查出口不同';
+  if(matching.length===refs.length&&refs.length>1)return '与各同协议出口一致';
+  const group=matching[0].group;
+  if(matching.length>1&&matching.every(r=>r.group===group))return '与'+groups[group]+'组一致';
+  if(matching.length>1)return '与 '+matching.length+' 个来源一致';
+  const source=matching[0].source;
+  return '与 '+(source==='Cloudflare Trace'?'Cloudflare':source)+' 一致';
+}
+function drawTargets(){
+  const active=traceEnabled&&!masks[2];
+  $('#targets').hidden=!active;
+  $('#closeTrace').hidden=!traceEnabled;
+  $('#trace').disabled=masks[2]||traceEnabled&&targets.some(t=>!t.done);
+  $('#trace').textContent=traceEnabled?'重新查四站':'检测这四站';
+  const ok=targets.filter(t=>t.ip);
+  const pending=targets.filter(t=>!t.done).length;
+  $('#retryTrace').hidden=!active||pending>0||!ok.length||ok.length===targets.length;
+  $('#splitResult').textContent=masks[2]?'国际出口已隐藏':!active?
+    '单独查看 ChatGPT、Claude、Perplexity 和 jsDelivr 看到的 IP。':
+    '已查到 '+ok.length+' / 4 站'+(pending?' · 正在检测':'')+
+    (ok.length?' · '+new Set(ok.map(t=>t.ip)).size+' 个公网地址':'');
+  for(const t of targets){
+    const show=active&&t.ip;
+    t.box.querySelector('.location').textContent=show?t.info[0]||'暂无地区':'';
+    t.box.querySelector('b').textContent=show&&!hidden(t)?t.ip:'';
+    t.box.querySelector('.sub').textContent=!active?'':show?matchRoute(t.ip):t.done?t.error:'查询中…';
+  }
+}
+async function queryTarget(t,signal){
+  const raw=await request('https://'+t.domain+'/cdn-cgi/trace',signal,false,8500);
+  try{return result(parseTrace(raw),t.name)}catch{throw Error('未返回有效地址')}
 }
 function address(raw,family){
   const ip=String(raw??'').trim();
@@ -513,49 +662,97 @@ function drawProbes(){
   document.querySelectorAll('#sites .sub').forEach((el,g)=>{
     el.textContent=websites.filter(s=>s.group===g&&received(s)).length+' / 4';
   });
+  const busy=websites.some(s=>!s.done);
+  const repeated=websites.some(s=>s.rounds>1);
+  $('#repeat').disabled=busy;
+  $('#retrySites').hidden=busy||total===websites.length;
+  $('#sampleNote').textContent=repeated?(busy?'正在连续测量，每站最多 3 次…':
+    '显示中位数，下方为最快至最慢耗时及响应次数。'):'单次 HTTPS 请求耗时，越短越快。';
   for(const s of websites){
+    const values=s.samples;
     s.box.querySelector('b').textContent=received(s)?s.ms+' ms':s.done?'未响应':'检测中';
     s.box.dataset.state=received(s)?'ok':s.done?'bad':'busy';
     s.box.querySelector('i').style.width=received(s)?Math.max(1,Math.min(100,s.ms/10))+'%':'0';
+    s.box.querySelector('.samples').textContent=s.rounds===1?'':!s.done?'已测 '+s.attempts+' / 3':
+      (values.length>1?values[0]+'–'+values.at(-1)+' ms · ':'')+values.length+' / 3 响应';
   }
 }
-async function probe(site,signal){
-  const start=performance.now();
-  await request('https://'+site.host+'/favicon.ico',signal,true);
-  return {ms:Math.max(1,Math.round(performance.now()-start))};
+function median(sorted){
+  const mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:Math.round((sorted[mid-1]+sorted[mid])/2);
 }
-const all=[...networks,...routes,...websites];
-async function run(tasks=all){
+async function probe(site,signal){
+  for(let i=0;i<site.rounds;i++){
+    const start=performance.now();
+    try{
+      await request('https://'+site.host+'/favicon.ico',signal,true);
+      if(signal.aborted)return;
+      site.samples.push(Math.max(1,Math.round(performance.now()-start)));
+      site.samples.sort((a,b)=>a-b);
+      site.ms=median(site.samples);
+    }catch{if(signal.aborted)return}
+    site.attempts++;
+    if(site.attempts<site.rounds)drawProbes();
+  }
+}
+function activeTasks(){return [...networks,...activeOutlets(),...websites]}
+function updateStatus(){
+  const all=activeTasks();
   const status=$('#status');
-  status.textContent='正在检测';
-  status.dataset.state='';
-  $('.controls').setAttribute('aria-busy','true');
+  const busy=all.some(t=>!t.done);
+  $('.controls').setAttribute('aria-busy',String(busy));
+  if(busy){
+    status.textContent='正在检测';
+    status.dataset.state='';
+    return;
+  }
+  const count=all.filter(t=>t.ip||t.ms).length;
+  status.dataset.state=count?'ok':'bad';
+  const onlyV6Missing=count===all.length-1&&!networks[1].ip;
+  status.textContent=(count===all.length?'检测完成':onlyV6Missing?'仅 IPv6 未获取':count?'部分响应':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+}
+async function run(tasks=activeTasks(),rounds=1){
   for(const t of tasks){
     t.controller?.abort();
     Object.assign(t,{controller:new AbortController(),done:false,retrying:false,ip:null,source:null,info:null,ms:null,error:'',checking:false,extra:null});
+    if(t.host)Object.assign(t,{samples:[],rounds,attempts:0});
   }
   render();
   drawProbes();
+  updateStatus();
   await Promise.all(tasks.map(async t=>{
     const signal=t.controller.signal;
     let value;
-    try{value=await (t.host?probe:t.family?lookup:outlet)(t,signal)}
+    try{value=await (t.host?probe:t.family?lookup:t.domain?queryTarget:outlet)(t,signal)}
     catch(e){value={error:e.message}}
     if(signal.aborted)return;
     Object.assign(t,value,{done:true,retrying:false});
     if(t.host)drawProbes();
     else render();
   }));
-  if(all.some(t=>!t.done)) return;
-  $('.controls').setAttribute('aria-busy','false');
-  const count=all.filter(t=>t.ip||t.ms).length;
-  status.dataset.state=count?'ok':'bad';
-  const onlyV6Missing=count===all.length-1&&!networks[1].ip;
-  status.textContent=(count===all.length?'检测完成':onlyV6Missing?'仅 IPv6 未获取':count?'部分响应':'未获取结果')+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  updateStatus();
+}
+function closeTargets(){
+  traceEnabled=false;
+  for(const t of targets){
+    t.controller?.abort();
+    Object.assign(t,{ip:null,info:null,done:false,error:''});
+    baseline?.entries.delete(t);
+  }
+  if(baseline?.entries.size===0)baseline=null;
+  render();
+  updateStatus();
 }
 build();
 $('#privacy').onclick=()=>toggle(0);
 $('#refresh').onclick=()=>run();
+$('#repeat').onclick=()=>run(websites,3);
+$('#retrySites').onclick=()=>run(websites.filter(s=>!s.ms),websites[0].rounds);
+$('#pin').onclick=pinResults;
+$('#clear').onclick=()=>{baseline=null;drawBaseline()};
+$('#trace').onclick=()=>{traceEnabled=true;run(targets)};
+$('#retryTrace').onclick=()=>run(targets.filter(t=>!t.ip));
+$('#closeTrace').onclick=closeTargets;
 run();
 </script>
 </body>
